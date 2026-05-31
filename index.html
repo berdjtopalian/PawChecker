@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PawCheck — Pet Health AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #FFF8F0;
+    --warm: #FEF0DC;
+    --orange: #F4874B;
+    --orange-dark: #D96A2A;
+    --orange-light: #FCDAB8;
+    --teal: #3BBFA3;
+    --teal-dark: #2A9A84;
+    --teal-light: #C2EDE6;
+    --rose: #F06B7A;
+    --rose-light: #FDDDE1;
+    --purple: #9B72CF;
+    --purple-light: #EAE0F8;
+    --text: #2D2013;
+    --text-muted: #7A5C3A;
+    --border: #EDD9BF;
+    --radius: 20px;
+    --shadow: 0 4px 24px rgba(180,110,40,0.10);
+    --shadow-hover: 0 8px 36px rgba(180,110,40,0.18);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    background: #fff;
+    border-bottom: 2px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+    color: var(--orange);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--teal); }
+  .nav-badge {
+    background: var(--orange-light);
+    color: var(--orange-dark);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 99px;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 4rem 1.5rem 2.5rem;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .hero-paw {
+    font-size: 3.2rem;
+    display: block;
+    margin-bottom: 1rem;
+    animation: bounce 2.4s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+  .hero h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 5vw, 2.8rem);
+    color: var(--text);
+    line-height: 1.15;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 em { color: var(--orange); font-style: normal; }
+  .hero p {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── MAIN CARD ── */
+  .card {
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2rem;
+    max-width: 680px;
+    margin: 0 auto 2rem;
+  }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2.5px dashed var(--border);
+    border-radius: 16px;
+    background: var(--warm);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--orange);
+    background: var(--orange-light);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.8rem; margin-bottom: 0.75rem; display: block; }
+  .upload-zone h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    color: var(--orange);
+    margin-bottom: 0.3rem;
+  }
+  .upload-zone p { color: var(--text-muted); font-size: 0.875rem; }
+  .upload-zone small { color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.4rem; }
+
+  /* ── PREVIEW ── */
+  #preview-wrap {
+    display: none;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--warm);
+    border: 2px solid var(--border);
+  }
+  #preview-wrap img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    display: block;
+  }
+  .preview-remove {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: var(--rose);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .preview-remove:hover { background: #d04050; transform: scale(1.1); }
+
+  /* ── PET TYPE ── */
+  .section-label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+  .pet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .pet-btn {
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    background: var(--warm);
+    padding: 0.7rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .pet-btn span { font-size: 1.6rem; }
+  .pet-btn:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-light); }
+  .pet-btn.active {
+    border-color: var(--orange);
+    background: var(--orange-light);
+    color: var(--orange-dark);
+  }
+
+  /* ── SYMPTOMS ── */
+  .symptom-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .symptom-chip {
+    border: 1.5px solid var(--border);
+    border-radius: 99px;
+    background: var(--warm);
+    padding: 5px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .symptom-chip:hover { border-color: var(--teal); color: var(--teal-dark); }
+  .symptom-chip.active {
+    background: var(--teal-light);
+    border-color: var(--teal);
+    color: var(--teal-dark);
+  }
+
+  /* ── ANALYZE BUTTON ── */
+  .analyze-btn {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--orange);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.25rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.15s, box-shadow 0.18s;
+    box-shadow: 0 4px 16px rgba(244,135,75,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .analyze-btn:hover:not(:disabled) {
+    background: var(--orange-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(244,135,75,0.4);
+  }
+  .analyze-btn:active:not(:disabled) { transform: translateY(0); }
+  .analyze-btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; }
+
+  /* ── LOADING ── */
+  #loading-panel {
+    display: none;
+    text-align: center;
+    padding: 2.5rem 1rem;
+  }
+  .paw-loader {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+  }
+  .paw-loader span {
+    width: 12px; height: 12px;
+    background: var(--orange);
+    border-radius: 50%;
+    animation: pawdot 1.2s ease-in-out infinite;
+  }
+  .paw-loader span:nth-child(2) { animation-delay: 0.2s; background: var(--teal); }
+  .paw-loader span:nth-child(3) { animation-delay: 0.4s; background: var(--rose); }
+  @keyframes pawdot {
+    0%,80%,100% { transform: scale(0.6); opacity: 0.5; }
+    40%         { transform: scale(1.2); opacity: 1; }
+  }
+  #loading-panel h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+  #loading-panel p { color: var(--text-muted); font-size: 0.9rem; }
+
+  /* ── RESULTS ── */
+  #results-panel { display: none; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid var(--border);
+  }
+  .result-emoji { font-size: 2.8rem; }
+  .result-header h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .result-header p { color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
+
+  .diagnosis-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-bottom: 1.5rem; }
+  .diagnosis-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .diagnosis-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .diagnosis-name { font-weight: 700; font-size: 0.95rem; color: var(--text); }
+  .diagnosis-pct { font-weight: 700; font-size: 0.95rem; }
+  .bar-track {
+    height: 10px;
+    background: var(--warm);
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.9s cubic-bezier(.34,1.56,.64,1);
+    width: 0%;
+  }
+  .bar-fill.top    { background: var(--orange); }
+  .bar-fill.second { background: var(--teal); }
+  .bar-fill.third  { background: var(--purple); }
+
+  /* ── ADVICE CARD ── */
+  .advice-card {
+    background: var(--teal-light);
+    border: 2px solid var(--teal);
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .advice-card .icon { font-size: 1.6rem; flex-shrink: 0; margin-top: 2px; }
+  .advice-card strong { display: block; font-weight: 700; font-size: 0.92rem; color: var(--teal-dark); margin-bottom: 3px; }
+  .advice-card p { font-size: 0.875rem; color: #2A6257; line-height: 1.6; }
+
+  .urgency-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .urgency-badge.low    { background: #E6F9EB; color: #1D7A3A; border: 1.5px solid #A3E1B5; }
+  .urgency-badge.medium { background: var(--orange-light); color: var(--orange-dark); border: 1.5px solid var(--orange); }
+  .urgency-badge.high   { background: var(--rose-light); color: #B0263A; border: 1.5px solid var(--rose); }
+
+  /* ── ACTIONS ── */
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-secondary {
+    flex: 1;
+    min-width: 140px;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .btn-secondary:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-light); }
+  .btn-primary-sm {
+    flex: 1;
+    min-width: 140px;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--teal);
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-primary-sm:hover { background: var(--teal-dark); }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    background: var(--rose-light);
+    border: 1.5px solid #F5B8C0;
+    border-radius: 14px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.8rem;
+    color: #7A3040;
+    line-height: 1.6;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .disclaimer span { flex-shrink: 0; font-size: 1rem; }
+
+  /* ── ERROR ── */
+  #error-panel {
+    display: none;
+    background: var(--rose-light);
+    border: 2px solid var(--rose);
+    border-radius: 16px;
+    padding: 1.25rem;
+    text-align: center;
+    color: #B0263A;
+  }
+  #error-panel h3 { font-family: 'Fredoka One', cursive; font-size: 1.1rem; margin-bottom: 0.4rem; }
+  #error-panel p { font-size: 0.875rem; }
+
+  /* ── HOW IT WORKS ── */
+  .how-section {
+    max-width: 680px;
+    margin: 0 auto 3rem;
+    padding: 0 1rem;
+  }
+  .how-section h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+    color: var(--text);
+  }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .step {
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1rem;
+    text-align: center;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    background: var(--orange);
+    color: #fff;
+    border-radius: 50%;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 0.75rem;
+  }
+  .step h4 { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; }
+  .step p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 2px solid var(--border);
+  }
+
+  /* ── DIVIDER ── */
+  .divider { height: 2px; background: var(--border); border-radius: 99px; margin: 1.5rem 0; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 520px) {
+    .pet-grid { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: 1fr; }
+    nav { padding: 0 1rem; }
+    .card { padding: 1.25rem; margin: 0 0.75rem 1.5rem; }
+    .how-section { padding: 0 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">🐾 Paw<span>Check</span></a>
+  <span class="nav-badge">AI Beta</span>
+</nav>
+
+<section class="hero">
+  <span class="hero-paw">🐶</span>
+  <h1>Is your pet feeling <em>off</em>?</h1>
+  <p>Upload a photo and our AI will screen for common conditions — fast, free, and just for your peace of mind.</p>
+</section>
+
+<main style="padding: 0 1rem;">
+
+  <div class="card" id="upload-card">
+
+    <!-- Upload zone / Preview -->
+    <div id="upload-zone" class="upload-zone">
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" />
+      <span class="upload-icon">📸</span>
+      <h3>Drop a photo here</h3>
+      <p>or tap to browse your camera roll</p>
+      <small>JPG, PNG, WEBP · max 10 MB</small>
+    </div>
+    <div id="preview-wrap">
+      <img id="preview-img" src="" alt="Pet photo preview" />
+      <button class="preview-remove" id="remove-img" aria-label="Remove image">✕</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Pet type -->
+    <span class="section-label">What kind of pet?</span>
+    <div class="pet-grid" id="pet-grid">
+      <button class="pet-btn active" data-pet="dog"><span>🐕</span>Dog</button>
+      <button class="pet-btn" data-pet="cat"><span>🐈</span>Cat</button>
+      <button class="pet-btn" data-pet="rabbit"><span>🐇</span>Rabbit</button>
+      <button class="pet-btn" data-pet="bird"><span>🦜</span>Bird</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Symptoms -->
+    <span class="section-label">Any symptoms noticed? <em style="font-style:normal;color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0">(optional)</em></span>
+    <div class="symptom-grid" id="symptom-grid">
+      <div class="symptom-chip" data-s="Lethargy">😴 Lethargy</div>
+      <div class="symptom-chip" data-s="Loss of appetite">🍽️ Not eating</div>
+      <div class="symptom-chip" data-s="Vomiting">🤢 Vomiting</div>
+      <div class="symptom-chip" data-s="Scratching">🐾 Scratching</div>
+      <div class="symptom-chip" data-s="Limping">🦵 Limping</div>
+      <div class="symptom-chip" data-s="Eye discharge">👁️ Eye discharge</div>
+      <div class="symptom-chip" data-s="Coughing">😮‍💨 Coughing</div>
+      <div class="symptom-chip" data-s="Runny nose">🤧 Runny nose</div>
+      <div class="symptom-chip" data-s="Skin lesions">🔴 Skin lesions</div>
+      <div class="symptom-chip" data-s="Weight loss">⚖️ Weight loss</div>
+    </div>
+
+    <div style="margin-top: 1.5rem;">
+      <button class="analyze-btn" id="analyze-btn" disabled>
+        🔬 Analyze My Pet
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-panel">
+      <div class="paw-loader">
+        <span></span><span></span><span></span>
+      </div>
+      <h3 id="loading-msg">Scanning your photo…</h3>
+      <p>Our model is working its magic 🐾</p>
+    </div>
+
+    <!-- Error -->
+    <div id="error-panel">
+      <h3>Oops, something went wrong 😿</h3>
+      <p id="error-msg">Could not connect to the analysis server. Please try again.</p>
+    </div>
+
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="results-panel">
+    <div class="result-header">
+      <div class="result-emoji" id="r-emoji">🐾</div>
+      <div>
+        <h2 id="r-title">Analysis Complete</h2>
+        <p id="r-subtitle">Based on visual features and noted symptoms</p>
+      </div>
+    </div>
+
+    <div id="urgency-wrap"></div>
+
+    <ul class="diagnosis-list" id="diagnosis-list"></ul>
+
+    <div class="advice-card" id="advice-card">
+      <span class="icon">💡</span>
+      <div>
+        <strong>What to do next</strong>
+        <p id="advice-text"></p>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <span>⚠️</span>
+      <span>This is an AI-assisted screening tool, not a veterinary diagnosis. Always consult a licensed vet for medical decisions about your pet's health.</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="actions">
+      <button class="btn-secondary" id="new-scan-btn">🔄 New scan</button>
+      <a class="btn-primary-sm" href="https://www.google.com/search?q=vet+near+me" target="_blank">📍 Find a vet</a>
+    </div>
+  </div>
+
+</main>
+
+<!-- How it works -->
+<section class="how-section">
+  <h2>How it works 🔬</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h4>Upload a photo</h4>
+      <p>A clear, well-lit photo of your pet gives the best results.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h4>AI analysis</h4>
+      <p>Our model scans for visual signs of common conditions in seconds.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h4>Get guidance</h4>
+      <p>See likely findings with confidence scores and next-step advice.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  PawCheck — AI-powered pet health screening · Not a substitute for veterinary care
+</footer>
+
+<script>
+  /* ── CONFIG ── change this to your deployed FastAPI URL ── */
+  const API_BASE = 'http://localhost:5000';   // e.g. https://your-api.railway.app
+
+  /* ── STATE ── */
+  let selectedPet = 'dog';
+  let selectedSymptoms = [];
+  let imageFile = null;
+
+  /* ── PET SELECTOR ── */
+  document.querySelectorAll('.pet-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pet-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedPet = btn.dataset.pet;
+    });
+  });
+
+  /* ── SYMPTOM CHIPS ── */
+  document.querySelectorAll('.symptom-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('active');
+      const s = chip.dataset.s;
+      if (chip.classList.contains('active')) {
+        selectedSymptoms.push(s);
+      } else {
+        selectedSymptoms = selectedSymptoms.filter(x => x !== s);
+      }
+    });
+  });
+
+  /* ── UPLOAD ── */
+  const fileInput   = document.getElementById('file-input');
+  const uploadZone  = document.getElementById('upload-zone');
+  const previewWrap = document.getElementById('preview-wrap');
+  const previewImg  = document.getElementById('preview-img');
+  const analyzeBtn  = document.getElementById('analyze-btn');
+
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) loadPreview(file);
+  });
+
+  ['dragover','dragenter'].forEach(ev => {
+    uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  });
+  ['dragleave','drop'].forEach(ev => {
+    uploadZone.addEventListener(ev, e => {
+      e.preventDefault();
+      uploadZone.classList.remove('drag-over');
+      if (ev === 'drop' && e.dataTransfer.files[0]) loadPreview(e.dataTransfer.files[0]);
+    });
+  });
+
+  document.getElementById('remove-img').addEventListener('click', () => {
+    imageFile = null;
+    previewImg.src = '';
+    previewWrap.style.display = 'none';
+    uploadZone.style.display = 'block';
+    analyzeBtn.disabled = true;
+    fileInput.value = '';
+  });
+
+  function loadPreview(file) {
+    imageFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      previewWrap.style.display = 'block';
+      uploadZone.style.display = 'none';
+      analyzeBtn.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ── ANALYZE ── */
+  const loadingPanel  = document.getElementById('loading-panel');
+  const resultsPanel  = document.getElementById('results-panel');
+  const errorPanel    = document.getElementById('error-panel');
+  const uploadCard    = document.getElementById('upload-card');
+  const loadingMsg    = document.getElementById('loading-msg');
+  const loadingMsgs   = ['Scanning your photo…','Running the AI model…','Checking visual features…','Almost done!'];
+
+  analyzeBtn.addEventListener('click', async () => {
+    if (!imageFile) return;
+
+    /* UI: hide form, show loader */
+    analyzeBtn.style.display = 'none';
+    loadingPanel.style.display = 'block';
+    errorPanel.style.display = 'none';
+    resultsPanel.style.display = 'none';
+
+    /* Cycle loading messages */
+    let msgIdx = 0;
+    const msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % loadingMsgs.length;
+      loadingMsg.textContent = loadingMsgs[msgIdx];
+    }, 1200);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', imageFile);
+      formData.append('pet_type', selectedPet);
+      formData.append('symptoms', JSON.stringify(selectedSymptoms));
+
+      const res = await fetch(`${API_BASE}/predict`, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      clearInterval(msgInterval);
+      loadingPanel.style.display = 'none';
+      renderResults(data);
+
+    } catch (err) {
+      clearInterval(msgInterval);
+      loadingPanel.style.display = 'none';
+      document.getElementById('error-msg').textContent = err.message || 'Could not connect to the server.';
+      errorPanel.style.display = 'block';
+      analyzeBtn.style.display = 'flex';
+    }
+  });
+
+  /* ── RENDER RESULTS ── */
+  function renderResults(data) {
+    /*
+      Expected API response shape:
+      {
+        "predictions": [
+          { "label": "Mange", "confidence": 0.82 },
+          { "label": "Ringworm", "confidence": 0.11 },
+          { "label": "Healthy", "confidence": 0.07 }
+        ],
+        "urgency": "medium",          // "low" | "medium" | "high"
+        "advice": "Schedule a vet visit within the week...",
+        "emoji": "🦠"                 // optional
+      }
+    */
+    const preds   = data.predictions || [];
+    const urgency = data.urgency || 'low';
+    const advice  = data.advice  || 'Keep monitoring your pet and consult your vet if symptoms worsen.';
+    const topLabel = preds[0]?.label || 'Result';
+
+    document.getElementById('r-emoji').textContent = data.emoji || (urgency === 'high' ? '🚨' : urgency === 'medium' ? '⚠️' : '✅');
+    document.getElementById('r-title').textContent = topLabel;
+    document.getElementById('r-subtitle').textContent = `${selectedPet.charAt(0).toUpperCase() + selectedPet.slice(1)} · ${selectedSymptoms.length > 0 ? selectedSymptoms.slice(0,2).join(', ') : 'Visual screening only'}`;
+
+    /* Urgency badge */
+    const urgencyWrap = document.getElementById('urgency-wrap');
+    const urgencyLabels = { low: '✅ Routine check-up', medium: '⚠️ See vet soon', high: '🚨 Urgent care needed' };
+    urgencyWrap.innerHTML = `<span class="urgency-badge ${urgency}">${urgencyLabels[urgency]}</span>`;
+
+    /* Bars */
+    const barClasses = ['top','second','third'];
+    const list = document.getElementById('diagnosis-list');
+    list.innerHTML = '';
+    preds.slice(0,3).forEach((p, i) => {
+      const pct = Math.round(p.confidence * 100);
+      list.innerHTML += `
+        <li class="diagnosis-item">
+          <div class="diagnosis-meta">
+            <span class="diagnosis-name">${p.label}</span>
+            <span class="diagnosis-pct" style="color:var(--${i===0?'orange':i===1?'teal':'purple'})">${pct}%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill ${barClasses[i]}" data-pct="${pct}"></div>
+          </div>
+        </li>`;
+    });
+
+    document.getElementById('advice-text').textContent = advice;
+    resultsPanel.style.display = 'block';
+    resultsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    /* Animate bars after paint */
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.pct + '%';
+        });
+      });
+    });
+  }
+
+  /* ── NEW SCAN ── */
+  document.getElementById('new-scan-btn').addEventListener('click', () => {
+    imageFile = null;
+    previewImg.src = '';
+    previewWrap.style.display = 'none';
+    uploadZone.style.display = 'block';
+    analyzeBtn.style.display = 'flex';
+    analyzeBtn.disabled = true;
+    fileInput.value = '';
+    resultsPanel.style.display = 'none';
+    errorPanel.style.display = 'none';
+    selectedSymptoms = [];
+    document.querySelectorAll('.symptom-chip').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.pet-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('[data-pet="dog"]').classList.add('active');
+    selectedPet = 'dog';
+    uploadCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+</script>
+</body>
+</html>
