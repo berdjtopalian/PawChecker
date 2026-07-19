@@ -1,0 +1,20 @@
+
+
+services:
+  pawcheck-api:
+    build: .
+    container_name: pawcheck-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount the model file from the host — no need to rebuild when you update it
+      - ./best_effnetb4.pth:/app/best_effnetb4.pth:ro
+    environment:
+      - MODEL_PATH=/app/best_effnetb4.pth
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

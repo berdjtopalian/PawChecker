@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+
+# Model weights — too large for GitHub (use Git LFS or release assets instead)
+*.pth
+*.pt
+*.h5
+*.pkl
+
+# OS
+.DS_Store
+Thumbs.db

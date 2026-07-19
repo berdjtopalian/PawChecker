@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv
+venv/
+*.ipynb
+.git/
+.gitignore
+README.md
+*.md
+# Don't accidentally bake the model in unless explicitly copied
+# best_effnetb4.pth
